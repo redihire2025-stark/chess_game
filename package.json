@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "sync": "cap sync"
+    "sync": "cap sync",
+    "test": "node --test test/rooms.test.mjs"
   },
   "repository": {
     "type": "git",
@@ -17,12 +18,15 @@
   },
   "homepage": "https://github.com/redihire2025-stark/chess_game#readme",
   "dependencies": {
+    "@capacitor-community/admob": "^9.1.0",
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
-    "@capacitor/ios": "^9.2.0"
+    "@capacitor/ios": "^9.2.0",
+    "@neondatabase/serverless": "^1.2.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.2.0"
+    "@capacitor/cli": "^9.2.0",
+    "@electric-sql/pglite": "^0.6.3"
   },
   "private": true
 }

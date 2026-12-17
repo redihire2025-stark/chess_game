@@ -20,6 +20,21 @@ jobs:
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk chess.apk
       - uses: actions/upload-artifact@v4
         with: { name: chess-android-apk, path: chess.apk }
+      # Play Store bundle. Runs once the signing secrets exist (see README).
+      - name: Build signed Play Store bundle
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "No signing key yet, skipping"; exit 0; fi
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          (cd android && ./gradlew bundleRelease)
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass:env KEYSTORE_PASSWORD -signedjar chess.aab android/app/build/outputs/bundle/release/app-release.aab "$KEY_ALIAS"
+          rm "$RUNNER_TEMP/upload.jks"
+      - uses: actions/upload-artifact@v4
+        with: { name: chess-play-store-aab, path: chess.aab, if-no-files-found: ignore }
   ios:
     runs-on: macos-26
     steps:
