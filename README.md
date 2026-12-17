@@ -1,4 +1,4 @@
-# Chess
+# Chaturang
 
 Chess by Lutti Studios, packaged for Android and iOS with Capacitor. The game is `www/index.html`.
 
