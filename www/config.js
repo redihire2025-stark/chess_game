@@ -1,6 +1,6 @@
 window.CHESS_CONFIG = {
   // Your Netlify site address, e.g. 'https://my-chess.netlify.app'. The apps need it for online rooms.
-  api: '',
+  api: 'https://chaturaang.netlify.app',
   // Keep true while testing. Clicking your own live ads can get an AdMob account suspended.
   testAds: true,
   // Android: your AdMob units. iOS: still Google's test units. testAds: true shows test ads on both.
