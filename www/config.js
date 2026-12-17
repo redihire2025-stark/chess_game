@@ -3,16 +3,16 @@ window.CHESS_CONFIG = {
   api: '',
   // Keep true while testing. Clicking your own live ads can get an AdMob account suspended.
   testAds: true,
-  // Google's public test ad units. Replace with your own rewarded ad units before release.
+  // Android: your AdMob units. iOS: still Google's test units. testAds: true shows test ads on both.
   // Full-screen ad shown after every second finished game.
   interstitialAd: {
-    android: 'ca-app-pub-3940256099942544/1033173712',
+    android: 'ca-app-pub-1002673148275983/5477963357',
     ios: 'ca-app-pub-3940256099942544/4411468910',
   },
   // One-time purchase. Create a product with this ID in Play Console (and App Store Connect) and set its price there.
   removeAdsProduct: 'remove_ads',
   rewardedAd: {
-    android: 'ca-app-pub-3940256099942544/5224354917',
+    android: 'ca-app-pub-1002673148275983/5084220848',
     ios: 'ca-app-pub-3940256099942544/1712485313',
   },
 };

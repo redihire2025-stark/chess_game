@@ -61,8 +61,12 @@
   let started;
   function start() {
     return (started ||= (async () => {
-      const consent = await AdMob.requestConsentInfo();
-      if (consent.isConsentFormAvailable && consent.status === 'REQUIRED') await AdMob.showConsentForm();
+      try {
+        const consent = await AdMob.requestConsentInfo();
+        if (consent.isConsentFormAvailable && consent.status === 'REQUIRED') await AdMob.showConsentForm();
+      } catch (e) {
+        console.warn('consent', e); // set up the message in AdMob under Privacy & messaging
+      }
       await AdMob.initialize();
     })().catch(e => { started = null; throw e; }));
   }

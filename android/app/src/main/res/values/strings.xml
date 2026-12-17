@@ -4,6 +4,6 @@
     <string name="title_activity_main">Chess</string>
     <string name="package_name">com.redihire.chess</string>
     <string name="custom_url_scheme">com.redihire.chess</string>
-    <!-- Google test app ID. Replace with your AdMob app ID before release. -->
-    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+    <!-- AdMob app ID (Android). -->
+    <string name="admob_app_id">ca-app-pub-1002673148275983~1068954215</string>
 </resources>
