@@ -18,6 +18,11 @@ Every push to `main` builds the apps: **Actions** tab, open the latest run, then
 ## Ads (AdMob)
 The project uses Google's test IDs. Before release, replace the app IDs in `android/app/src/main/res/values/strings.xml` and `ios/App/App/Info.plist`, the ad units in `www/config.js`, and set `testAds: false`. In AdMob, also set up the consent message.
 
+## Money
+- Rewarded ad: one extra hint after the three free ones.
+- Full-screen ad: after every second finished game.
+- "Remove ads" purchase (product ID `remove_ads`): no full-screen ads and unlimited hints. Create the product in Play Console and set the price there.
+
 ## Play Store
 Create an upload key once and keep a backup:
 

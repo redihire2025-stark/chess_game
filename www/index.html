@@ -604,7 +604,7 @@ class Game{
 
 // ---------- app state ----------
 const FREE_HINTS=3;
-const S={hints:FREE_HINTS,adBusy:false,localNames:{w:'',b:''},view:'home',mode:null,G:new Game(),sel:null,hint:null,last:null,over:null,thinking:false,token:0,
+const S={finished:0,counted:false,adDue:false,hints:FREE_HINTS,adBusy:false,localNames:{w:'',b:''},view:'home',mode:null,G:new Game(),sel:null,hint:null,last:null,over:null,thinking:false,token:0,
   level:'medium',aiColor:'b',humanColor:'w',pickColor:'w',flip:false,sqEls:[],tip:0,
   room:null,db:null,dbState:'loading',busy:false};
 const app=$('#app');
@@ -671,7 +671,9 @@ function renderMenu(){
     <button class="big" data-act="ai"><div class="ic ic1"><i class="pi p-wN"></i></div><div><b>Play the computer</b><span>Easy, Medium or Hard. Learn with hints and undo.</span></div></button>
     ${ChessNet.enabled?`<button class="big" data-act="online"><div class="ic ic2"><i class="pi p-wQ"></i></div><div><b>Play a friend online</b><span>Create a private room and share a link or code.</span></div></button>`:''}
     <button class="big" data-act="local"><div class="ic ic3"><i class="pi p-wP"></i></div><div><b>Two players, one phone</b><span>Take turns on the same screen.</span></div></button>
-  </div>`;
+  </div>
+  ${ChessShop.available&&!ChessShop.removed?`<button class="primary" data-act="buynoads">Remove ads${ChessShop.price?' for '+esc(ChessShop.price):''}</button>
+  <p class="note center">No ads between games, and unlimited hints.</p><button data-act="restore">Restore purchase</button>`:''}`;
 }
 function renderAiSetup(){
   app.innerHTML=`
@@ -816,6 +818,8 @@ function captured(){
 function refresh(){
   const G=S.G,st=G.st,o=$('#board');if(!o)return;
   const out=effectiveOutcome();S.over=out.over?out:null;
+  if(!out.over)S.counted=false;
+  else if(!S.counted){S.counted=true;if(++S.finished%2===0&&ChessAds.available&&!ChessShop.removed){S.adDue=true;ChessAds.loadBreakAd()}}
   const chkSq=(!out.over||out.type==='checkmate')&&Chess.inCheck(st,st.turn)?st.b.indexOf(st.turn*6):-1;
   const mine=new Map();
   if(S.sel!=null&&canMove())for(const m of G.legal())if(m.f===S.sel)mine.set(m.t,m);
@@ -892,7 +896,7 @@ function drawCtrl(out){
     if(m==='online')h=cb('rematch','Rematch','again','primary',S.room.data.offer&&S.room.data.offer.type==='rematch')+cb('home','Menu','home');
     else h=cb('again','Play again','again','primary')+cb('home','Menu','home');
   } else if(m==='ai'){
-    h=cb('undo','Undo','undo','',S.G.moves.length<(S.aiColor==='w'?2:1)||S.thinking)+cb('hint',S.hints>0?`Hint (${S.hints})`:ChessAds.available?'Watch ad':'No hints','hint','',!canMove()||S.adBusy||!!S.hint||(!S.hints&&!ChessAds.available))+cb('flip','Flip','flip')+cb('resign','Resign','flag','danger');
+    h=cb('undo','Undo','undo','',S.G.moves.length<(S.aiColor==='w'?2:1)||S.thinking)+cb('hint',ChessShop.removed?'Hint':S.hints>0?`Hint (${S.hints})`:ChessAds.available?'Watch ad':'No hints','hint','',!canMove()||S.adBusy||!!S.hint||(!S.hints&&!ChessAds.available&&!ChessShop.removed))+cb('flip','Flip','flip')+cb('resign','Resign','flag','danger');
   } else if(m==='local'){
     h=cb('undo','Undo','undo','',!S.G.moves.length)+cb('flip','Flip','flip')+cb('again','New game','again');
   } else {
@@ -992,8 +996,11 @@ function doHint(){
   if(!canMove()||S.hint||S.adBusy||S.hintBusy)return;
   const key=S.token+':'+S.G.moves.length+':'+keyOf(S.G.st);
   if(S.paid!==key){ // asking again about the same position is free
-    if(S.hints<=0){if(ChessAds.available)offerAd();return}
-    S.hints--;S.paid=key;
+    if(!ChessShop.removed){
+      if(S.hints<=0){if(ChessAds.available)offerAd();return}
+      S.hints--;
+    }
+    S.paid=key;
   }
   S.hintBusy=true;const tok=S.token;
   S.hintText='Thinking of a hint…';refresh();
@@ -1127,11 +1134,22 @@ app.addEventListener('click',async e=>{
   const lv=e.target.closest('[data-lv]');if(lv){S.level=lv.dataset.lv;return renderAiSetup()}
   const co=e.target.closest('[data-co]');if(co){S.pickColor=co.dataset.co;return renderAiSetup()}
   const b=e.target.closest('[data-act]');if(!b)return;
+  const gameEnding=['home','again','rematch'].includes(b.dataset.act)||(b.dataset.act==='acceptoffer'&&S.room?.data?.offer?.type==='rematch');
+  if(S.view==='game'&&S.over&&S.adDue&&gameEnding){
+    S.adDue=false;
+    if(!ChessShop.removed)await ChessAds.breakAd();
+  }
   switch(b.dataset.act){
     case 'home':
       if(S.view==='game'&&S.mode!=='online'&&S.G.moves.length&&!S.over)return confirmBox('Leave this game? Your progress will be lost.',()=>{S.token++;show('menu')},'Leave');
       S.token++;S.mode=null;return show('menu');
     case 'start':return show('menu');
+    case 'buynoads':
+    case 'restore':
+      if(S.shopBusy)return;S.shopBusy=true;
+      try{const owned=await(b.dataset.act==='restore'?ChessShop.restore():ChessShop.buy());toast(owned?'Ads removed. Thank you!':'No purchase found')}
+      catch(err){toast('The store did not complete that. Try again.')}
+      S.shopBusy=false;return;
     case 'landing':return show('home');
     case 'ai':return show('ai');
     case 'online':return show('online');
@@ -1165,6 +1183,7 @@ app.addEventListener('click',async e=>{
   }
 });
 
+addEventListener('noads',()=>{if(S.view==='menu')renderMenu()});
 show('home');
 })();
 </script>

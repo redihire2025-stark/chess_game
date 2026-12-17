@@ -79,6 +79,49 @@
     }
   }
 
+  // ---- full-screen ad between games ----
+  let loading;
+  const loadBreakAd = () => (loading ||= start()
+    .then(() => AdMob.prepareInterstitial({ adId: cfg.interstitialAd[cap.getPlatform()], isTesting: cfg.testAds }))
+    .then(() => true, () => { loading = null; return false; }));
+  // Never holds the player up: skips the ad if it has not loaded within 3 seconds.
+  async function breakAd() {
+    const loaded = await Promise.race([loadBreakAd(), new Promise(r => setTimeout(r, 3000, false))]);
+    if (!loaded) return;
+    loading = null;
+    try { await AdMob.showInterstitial(); } catch (e) { console.warn('interstitial ad', e); }
+  }
+
+  // ---- "Remove ads" purchase ----
+  const Store = isApp ? cap.Plugins.NativePurchases : null;
+  const product = { productIdentifier: cfg.removeAdsProduct, productType: 'inapp' };
+  let removed = false;
+  try { removed = localStorage.getItem('chess.noads') === '1'; } catch (e) {}
+  function setRemoved(v) {
+    removed = v;
+    try { localStorage.setItem('chess.noads', v ? '1' : '0'); } catch (e) {}
+    window.dispatchEvent(new Event('noads'));
+  }
+  async function checkOwned() {
+    const { purchases } = await Store.getPurchases({ productType: 'inapp', onlyCurrentEntitlements: true });
+    const android = cap.getPlatform() === 'android';
+    setRemoved(purchases.some(p => p.productIdentifier === cfg.removeAdsProduct &&
+      !p.revocationDate && (!android || p.purchaseState === '1')));
+    return removed;
+  }
+  const shop = {
+    available: !!Store,
+    price: '',
+    get removed() { return removed; },
+    async buy() { await Store.purchaseProduct({ ...product, quantity: 1 }); return checkOwned(); },
+    async restore() { await Store.restorePurchases(); return checkOwned(); },
+  };
+  if (Store) {
+    checkOwned().catch(() => {}); // offline: keep the saved answer
+    Store.getProduct(product).then(r => { shop.price = r.product.priceString; window.dispatchEvent(new Event('noads')); }, () => {});
+  }
+
   window.ChessNet = { db, base, enabled };
-  window.ChessAds = { available: !!AdMob, rewardedAd };
+  window.ChessAds = { available: !!AdMob, rewardedAd, breakAd, loadBreakAd };
+  window.ChessShop = shop;
 })();
